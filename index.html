@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Search App</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #00b4db, #0083b0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0aec0;
+            margin-bottom: 30px;
+        }
+
+        .search-container {
+            position: relative;
+            margin: 30px 0 40px;
+            animation: fadeInUp 1s ease-out 0.3s both;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 20px 60px 20px 30px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            color: white;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: all 0.4s ease;
+        }
+
+        .search-box:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 15px 40px rgba(0, 132, 255, 0.2);
+            transform: translateY(-5px);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 25px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.5rem;
+            color: #00b4db;
+        }
+
+        .search-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding: 0 15px;
+            font-size: 0.9rem;
+            color: #a0aec0;
+        }
+
+        .suggestions-container {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            max-height: 400px;
+            overflow-y: auto;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+
+        .suggestions-container.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .suggestion-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: #00b4db;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .suggestion-title i {
+            animation: pulse 2s infinite;
+        }
+
+        .suggestion-list {
+            list-style: none;
+        }
+
+        .suggestion-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-left: 4px solid transparent;
+        }
+
+        .suggestion-item:hover {
+            background: rgba(0, 180, 219, 0.1);
+            transform: translateX(10px);
+            border-left-color: #00b4db;
+        }
+
+        .suggestion-icon {
+            color: #00b4db;
+            font-size: 1.2rem;
+        }
+
+        .suggestion-text {
+            flex-grow: 1;
+        }
+
+        .suggestion-type {
+            background: rgba(0, 180, 219, 0.2);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+
+        .results-container {
+            margin-top: 40px;
+            animation: fadeIn 1s ease-out 0.6s both;
+        }
+
+        .results-title {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: #00b4db;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            padding: 20px;
+            transition: all 0.4s ease;
+            cursor: pointer;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        .result-card.animate-in {
+            animation: cardAppear 0.6s forwards;
+        }
+
+        .result-card:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .result-type {
+            background: rgba(0, 180, 219, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+
+        .result-name {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+        }
+
+        .result-description {
+            color: #a0aec0;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            font-size: 1.2rem;
+            color: #00b4db;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .loading-dots {
+            display: inline-block;
+            position: relative;
+            width: 80px;
+            height: 20px;
+        }
+
+        .loading-dots div {
+            position: absolute;
+            top: 8px;
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: #00b4db;
+            animation-timing-function: cubic-bezier(0, 1, 1, 0);
+        }
+
+        .loading-dots div:nth-child(1) {
+            left: 8px;
+            animation: loading-dots1 0.6s infinite;
+        }
+
+        .loading-dots div:nth-child(2) {
+            left: 8px;
+            animation: loading-dots2 0.6s infinite;
+        }
+
+        .loading-dots div:nth-child(3) {
+            left: 32px;
+            animation: loading-dots2 0.6s infinite;
+        }
+
+        .loading-dots div:nth-child(4) {
+            left: 56px;
+            animation: loading-dots3 0.6s infinite;
+        }
+
+        .debounce-indicator {
+            height: 4px;
+            width: 0%;
+            background: linear-gradient(to right, #00b4db, #0083b0);
+            border-radius: 2px;
+            margin-top: 10px;
+            transition: width 0.3s ease;
+        }
+
+        footer {
+            margin-top: 50px;
+            text-align: center;
+            color: #a0aec0;
+            font-size: 0.9rem;
+            padding: 20px;
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes cardAppear {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes loading-dots1 {
+            0% {
+                transform: scale(0);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes loading-dots3 {
+            0% {
+                transform: scale(1);
+            }
+
+            100% {
+                transform: scale(0);
+            }
+        }
+
+        @keyframes loading-dots2 {
+            0% {
+                transform: translate(0, 0);
+            }
+
+            100% {
+                transform: translate(24px, 0);
+            }
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+
+            .search-box {
+                padding: 15px 50px 15px 20px;
+                font-size: 1rem;
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-search"></i> Real-Time Search App</h1>
+            <p class="subtitle">Experience instant search results with debouncing and smooth animations</p>
+        </header>
+
+        <div class="search-container">
+            <input type="text" class="search-box" id="searchInput"
+                placeholder="Start typing to search for technologies, frameworks, or tools...">
+            <div class="search-icon"><i class="fas fa-search"></i></div>
+            <div class="search-info">
+                <span class="debounce-text">Debounce delay: <span id="delayValue">500</span>ms</span>
+                <span class="results-count">Suggestions: <span id="resultsCount">0</span></span>
+            </div>
+            <div class="debounce-indicator" id="debounceIndicator"></div>
+        </div>
+
+        <div class="loading" id="loadingIndicator">
+            <div class="loading-dots">
+                <div></div>
+                <div></div>
+                <div></div>
+                <div></div>
+            </div>
+            <p>Fetching suggestions from API...</p>
+        </div>
+
+        <div class="suggestions-container" id="suggestionsContainer">
+            <h3 class="suggestion-title"><i class="fas fa-lightbulb"></i> Suggestions</h3>
+            <ul class="suggestion-list" id="suggestionList">
+                <!-- Suggestions will be added here dynamically -->
+            </ul>
+        </div>
+
+        <div class="results-container">
+            <h3 class="results-title">Search Results</h3>
+            <div class="results-grid" id="resultsGrid">
+                <!-- Results will be added here dynamically -->
+            </div>
+        </div>
+
+        <footer>
+            <p>Real-Time Search App with Debounce & Animations | Simulated API Suggestions</p>
+            <p>Type at least 2 characters to trigger the search</p>
+        </footer>
+    </div>
+
+    <script>
+        // Mock API data - in a real app, this would be fetched from an actual API
+        const mockApiData = [
+            { id: 1, name: "React", type: "Library", description: "A JavaScript library for building user interfaces", icon: "fab fa-react" },
+            { id: 2, name: "Vue.js", type: "Framework", description: "The Progressive JavaScript Framework", icon: "fab fa-vuejs" },
+            { id: 3, name: "Angular", type: "Framework", description: "A platform for building mobile and desktop web applications", icon: "fab fa-angular" },
+            { id: 4, name: "Node.js", type: "Runtime", description: "JavaScript runtime built on Chrome's V8 JavaScript engine", icon: "fab fa-node-js" },
+            { id: 5, name: "TypeScript", type: "Language", description: "JavaScript with syntax for types", icon: "fas fa-code" },
+            { id: 6, name: "GraphQL", type: "Query Language", description: "A query language for APIs and a runtime for executing those queries", icon: "fas fa-project-diagram" },
+            { id: 7, name: "Docker", type: "Platform", description: "A platform for developing, shipping, and running applications", icon: "fab fa-docker" },
+            { id: 8, name: "Kubernetes", type: "Orchestration", description: "An open-source system for automating deployment, scaling, and management of containerized applications", icon: "fas fa-cube" },
+            { id: 9, name: "TensorFlow", type: "ML Framework", description: "An open-source machine learning framework", icon: "fas fa-brain" },
+            { id: 10, name: "Flutter", type: "SDK", description: "Google's UI toolkit for building natively compiled applications", icon: "fas fa-mobile-alt" },
+            { id: 11, name: "Next.js", type: "Framework", description: "The React Framework for Production", icon: "fas fa-layer-group" },
+            { id: 12, name: "Svelte", type: "Compiler", description: "A radical new approach to building user interfaces", icon: "fas fa-bolt" },
+            { id: 13, name: "Webpack", type: "Bundler", description: "A static module bundler for modern JavaScript applications", icon: "fas fa-box" },
+            { id: 14, name: "Jest", type: "Testing", description: "A delightful JavaScript Testing Framework with a focus on simplicity", icon: "fas fa-vial" },
+            { id: 15, name: "Express.js", type: "Framework", description: "Fast, unopinionated, minimalist web framework for Node.js", icon: "fas fa-server" }
+        ];
+
+        // DOM elements
+        const searchInput = document.getElementById('searchInput');
+        const suggestionsContainer = document.getElementById('suggestionsContainer');
+        const suggestionList = document.getElementById('suggestionList');
+        const resultsGrid = document.getElementById('resultsGrid');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const resultsCount = document.getElementById('resultsCount');
+        const delayValue = document.getElementById('delayValue');
+        const debounceIndicator = document.getElementById('debounceIndicator');
+
+        // Configuration
+        let debounceDelay = 500;
+        let debounceTimer;
+        let searchResults = [];
+
+        // Initialize the app
+        function init() {
+            // Display initial placeholder results
+            displayResults(mockApiData.slice(0, 6));
+
+            // Set up event listeners
+            searchInput.addEventListener('input', handleSearchInput);
+            searchInput.addEventListener('focus', () => {
+                if (searchInput.value.length >= 2) {
+                    suggestionsContainer.classList.add('show');
+                }
+            });
+
+            // Display debounce delay
+            delayValue.textContent = debounceDelay;
+
+            // Show initial animation for search container
+            setTimeout(() => {
+                suggestionsContainer.classList.add('show');
+            }, 800);
+        }
+
+        // Handle search input with debouncing
+        function handleSearchInput(event) {
+            const query = event.target.value.trim();
+
+            // Reset debounce timer
+            clearTimeout(debounceTimer);
+
+            // Show debounce indicator
+            debounceIndicator.style.width = '0%';
+            void debounceIndicator.offsetWidth; // Trigger reflow for animation
+            debounceIndicator.style.width = '100%';
+
+            // Hide suggestions if query is too short
+            if (query.length < 2) {
+                suggestionsContainer.classList.remove('show');
+                displayResults(mockApiData.slice(0, 6));
+                resultsCount.textContent = '0';
+                return;
+            }
+
+            // Show loading indicator
+            loadingIndicator.classList.add('show');
+
+            // Set up debounce timer
+            debounceTimer = setTimeout(() => {
+                performSearch(query);
+            }, debounceDelay);
+        }
+
+        // Perform the actual search
+        function performSearch(query) {
+            // Simulate API call delay
+            setTimeout(() => {
+                // Filter mock data based on query
+                const filteredResults = mockApiData.filter(item =>
+                    item.name.toLowerCase().includes(query.toLowerCase()) ||
+                    item.type.toLowerCase().includes(query.toLowerCase()) ||
+                    item.description.toLowerCase().includes(query.toLowerCase())
+                );
+
+                // Update search results
+                searchResults = filteredResults;
+
+                // Update UI
+                displaySuggestions(filteredResults);
+                displayResults(filteredResults);
+
+                // Update results count
+                resultsCount.textContent = filteredResults.length;
+
+                // Hide loading indicator
+                loadingIndicator.classList.remove('show');
+
+                // Show suggestions container
+                suggestionsContainer.classList.add('show');
+
+                // Reset debounce indicator
+                debounceIndicator.style.width = '0%';
+            }, 300);
+        }
+
+        // Display search suggestions
+        function displaySuggestions(results) {
+            // Clear previous suggestions
+            suggestionList.innerHTML = '';
+
+            // Limit to 5 suggestions for better UX
+            const suggestionsToShow = results.slice(0, 5);
+
+            if (suggestionsToShow.length === 0) {
+                const noResultsItem = document.createElement('li');
+                noResultsItem.className = 'suggestion-item';
+                noResultsItem.innerHTML = `
+                    <i class="suggestion-icon fas fa-exclamation-circle"></i>
+                    <span class="suggestion-text">No suggestions found. Try a different search term.</span>
+                `;
+                suggestionList.appendChild(noResultsItem);
+                return;
+            }
+
+            // Create suggestion items
+            suggestionsToShow.forEach((item, index) => {
+                const suggestionItem = document.createElement('li');
+                suggestionItem.className = 'suggestion-item';
+                suggestionItem.innerHTML = `
+                    <i class="suggestion-icon ${item.icon}"></i>
+                    <span class="suggestion-text">${item.name}</span>
+                    <span class="suggestion-type">${item.type}</span>
+                `;
+
+                // Add animation delay for staggered appearance
+                suggestionItem.style.animationDelay = `${index * 0.1}s`;
+
+                // Add click event to populate search input
+                suggestionItem.addEventListener('click', () => {
+                    searchInput.value = item.name;
+                    performSearch(item.name);
+                });
+
+                suggestionList.appendChild(suggestionItem);
+            });
+        }
+
+        // Display search results
+        function displayResults(results) {
+            // Clear previous results
+            resultsGrid.innerHTML = '';
+
+            if (results.length === 0) {
+                const noResultsCard = document.createElement('div');
+                noResultsCard.className = 'result-card animate-in';
+                noResultsCard.innerHTML = `
+                    <div class="result-header">
+                        <h4 class="result-name">No Results Found</h4>
+                    </div>
+                    <p class="result-description">Try adjusting your search terms to find what you're looking for.</p>
+                `;
+                resultsGrid.appendChild(noResultsCard);
+                return;
+            }
+
+            // Create result cards
+            results.forEach((item, index) => {
+                const resultCard = document.createElement('div');
+                resultCard.className = 'result-card';
+                resultCard.innerHTML = `
+                    <div class="result-header">
+                        <i class="${item.icon}" style="font-size: 1.5rem; color: #00b4db;"></i>
+                        <span class="result-type">${item.type}</span>
+                    </div>
+                    <h4 class="result-name">${item.name}</h4>
+                    <p class="result-description">${item.description}</p>
+                `;
+
+                // Add staggered animation
+                setTimeout(() => {
+                    resultCard.classList.add('animate-in');
+                }, index * 100);
+
+                // Add click effect
+                resultCard.addEventListener('click', () => {
+                    resultCard.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        resultCard.style.transform = '';
+                    }, 300);
+
+                    // For demo purposes, show an alert
+                    alert(`Selected: ${item.name}\n${item.description}`);
+                });
+
+                resultsGrid.appendChild(resultCard);
+            });
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>
